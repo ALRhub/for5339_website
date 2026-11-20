@@ -1,23 +1,16 @@
 ---
-// The MATURE.AI logo of KI-FOR 5339 for small sizes: the mark and the wordmark come unchanged
-// from the original artwork (public/mature-ai-logo.png), and "KI-FOR 5339" is set as text so
+// The MATURE-AI logo of KI-FOR 5339 for small sizes: the mark and the wordmark are the vector
+// artwork (the full lockup is public/mature-ai-logo.svg), and "KI-FOR 5339" is set as text so
 // that it stays legible where the artwork's small line would not be. The parent sets the mark's
-// height with --logo-h; `size` is the largest height used, for the image resolution.
-import { Image } from 'astro:assets';
-import mark from '../assets/brand/mature-ai-mark.png';
-import wordmark from '../assets/brand/mature-ai-wordmark.png';
-
-interface Props {
-  size?: number;
-}
-
-const { size = 52 } = Astro.props;
+// height with --logo-h.
+import mark from '../assets/brand/mature-ai-mark.svg';
+import wordmark from '../assets/brand/mature-ai-wordmark.svg';
 ---
 
 <span class="logo">
-  <Image class="mark" src={mark} height={size} densities={[1, 2]} alt="" />
+  <img class="mark" src={mark.src} width={mark.width} height={mark.height} alt="" />
   <span class="words">
-    <Image class="word" src={wordmark} height={Math.round(size * 0.42)} densities={[1, 2]} alt="MATURE.AI" />
+    <img class="word" src={wordmark.src} width={wordmark.width} height={wordmark.height} alt="MATURE-AI" />
     <span class="sub">KI-FOR 5339</span>
   </span>
 </span>
