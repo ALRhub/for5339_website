@@ -29,7 +29,7 @@ workPackages:
     papers: [kubelka2026vpd, harth2024tgdk]
     figure:
       src: "../../assets/figures/f-2-vpd.png"
-      alt: "Diagram of the research data infrastructure, with the VPD user interface, the VPD ontology and framework, and a knowledge graph above the source data and the manufacturing environment."
+      alt: "Diagram of the Virtual Process Dossier, a triple store with a user interface whose knowledge graph links people, machines, sensors, workflow steps, documents and datasets using WiLD, SOSA, PROV, QUDT and DCAT. It exchanges data over SPARQL with the manufacturing environment, where a camera, a controller and a robot form a state machine that writes to a database. The raw data files lie below both."
       caption: "High-level overview of the knowledge-graph-based FAIR research data infrastructure."
       credit: "KI-FOR 5339"
   - code: "F.3"
