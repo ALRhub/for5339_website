@@ -14,6 +14,7 @@
 * **Content**: news and subproject pages live in `src/content/`, people and publications in `src/data/`.
 * **Images**: portraits go in `src/assets/people/`, figures in `src/assets/figures/`, photos in `src/assets/images/`.
   Commit the original image; the build resizes and converts it.
+* **Logos**: every MATURE-AI logo is in `src/assets/brand/`: the full logo for light backgrounds (`mature-ai-logo`) and for dark ones (`mature-ai-logo-dark`), each as SVG and transparent PNG, and the mark and wordmark the header and footer use.
 
 ## Workflow
 If you want to change something, create a branch and open a pull request.
