@@ -11,7 +11,7 @@ const stations = [
   { name: 'Pick up', text: 'A carriage on a linear axis picks up the laminate in a gripper frame. The grippers measure force, position and angle.' },
   { name: 'Heat', text: 'An infrared oven melts the thermoplastic matrix.' },
   { name: 'Form', text: 'A press with two heatable tools forms the hot laminate, which solidifies as it cools.' },
-  { name: 'Inspect', text: 'A robot takes images and 3D scans of the part. The data are stored, and their metadata are catalogued in the Virtual Process Dossier.' },
+  { name: 'Demould', text: 'The cooled part is lifted out of the tool and warps slightly once it is free. A robot takes images and 3D scans of the part. The data are stored, and their metadata are catalogued in the Virtual Process Dossier.' },
 ];
 
 const results = [
@@ -102,9 +102,9 @@ const results = [
         <Illustration
           name="process"
           ratio="16 / 5.6"
-          ratioSmall="16 / 10.5"
-          label="Illustration of the demonstrator line. A carriage takes a tape laminate in its gripper frame from pick-up through infrared heating to the press and on to camera inspection. In the press, the punch forms the laminate into the die while the grippers follow the draw-in. Colour shows the laminate temperature, which drops where the laminate touches the tools."
-          caption="Illustration. In the press, the grippers follow the laminate as it is drawn into the die. Colour shows the laminate temperature."
+          ratioSmall="16 / 11.5"
+          label="Illustration of the demonstrator line. A carriage takes a tape laminate in its gripper frame from pick-up through infrared heating to the press. The punch forms the laminate into the die while the grippers follow the draw-in, and a camera measures the formed part. The part cools in the closed tool, the carriage lifts it out and sets it down, and the released part warps slightly while a camera measures the warpage. Blue markers show where the process is actuated, green markers where it is measured. Colour shows the laminate temperature, which drops where the laminate touches the tools."
+          caption="Illustration. The grippers act during forming (blue). The deformation after forming and the warpage after demoulding are measured (green). Colour shows the laminate temperature."
         />
       </div>
       <ol class="stations">
