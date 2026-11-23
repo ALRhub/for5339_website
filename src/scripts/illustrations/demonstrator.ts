@@ -1,16 +1,17 @@
 // Shared parts of the demonstrator line drawn in process.ts: the hardware, the gripper frame and
-// the laminate in side view, and markers for where the process is actuated (KIT blue) and where
-// it is measured (KIT green). Sizes are in units of U, as in the other illustrations.
-import { clamp, lerp, mix, type Palette } from './engine';
+// the laminate in side view, and markers for where the process is actuated (KIT green) and where
+// it is measured (KIT blue), as in the review talk. Sizes are in units of U, as in the other illustrations.
+import { clamp, easeInOut, lerp, mix, type Palette } from './engine';
 import { gripper } from './scene';
 import { steel, HEAT } from './materials';
 import { matchedTools, mirror, shape, type Pt, type Tools } from './laminate';
 
-export const ACT = '#4664aa'; // KIT blue: where an actuator can intervene
-export const ACT_TEXT = '#2c4583';
-export const MEAS = '#009682'; // KIT green: where a measurement is taken
-export const MEAS_TEXT = '#00735f';
+export const ACT = '#009682'; // KIT green: where an actuator can intervene
+export const ACT_TEXT = '#00735f';
+export const MEAS = '#4664aa'; // KIT blue: where a measurement is taken
+export const MEAS_TEXT = '#2c4583';
 export type Kind = 'act' | 'meas';
+const RGB: Record<Kind, string> = { act: '0,150,130', meas: '70,100,170' };
 
 export const DENSE = 120; // samples of the mid-surface on each side of the centre
 export const ELEMENTS = 20;
@@ -90,6 +91,35 @@ export const lowered = (M: Pt[], dy: number) => M.map((q) => ({ ...q, y: q.y + d
 /** How far the sledge rises to its upper level, so that a formed part clears the die. */
 export const sledgeRise = (G: Geo) => G.full + 0.12 * G.U;
 
+/** Press progress (0..1) at which each sample of the right half first touches the punch (top) and the die (bottom); 2: never. */
+export function contactTimes(G: Geo) {
+  const top = new Float32Array(DENSE + 1).fill(2), bottom = new Float32Array(DENSE + 1).fill(2);
+  for (let k = 0; k <= 60; k++) {
+    const u = k / 60;
+    formed(G, 0, easeInOut(u) * G.full).slice(DENSE).forEach((q, i) => {
+      const onTop = q.tag === 1 || q.tag === 2;
+      const onBottom = q.tag === 3 || ((q.tag === 4 || q.tag === 1) && u >= 0.985);
+      if (onTop && top[i] > 1) top[i] = u;
+      if (onBottom && bottom[i] > 1) bottom[i] = u;
+    });
+  }
+  return { top, bottom };
+}
+
+/**
+ * Laminate colour by temperature `heat` (0..1): where the laminate touches a tool it cools within
+ * `cool` seconds, from the face that touches. `pressed`: seconds since the press started closing.
+ */
+export function coolingFill(colours: string[], touch: { top: Float32Array; bottom: Float32Array }, heat: number, pressed: number, press: number, cool: number) {
+  const cooling = (tt: Float32Array, i: number) => (tt[i] <= 1 ? clamp((pressed - tt[i] * press) / cool) : 0);
+  return (f: number, ply: number) => {
+    const i = Math.min(DENSE, Math.round(Math.abs(f - DENSE)));
+    const d = ply / 3;
+    const c = Math.max(cooling(touch.top, i) * lerp(1, 0.35, d), cooling(touch.bottom, i) * lerp(0.35, 1, d));
+    return colours[Math.round(clamp(heat * (1 - 0.6 * c)) * 64)];
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Static hardware
 // ---------------------------------------------------------------------------------------------
@@ -143,6 +173,21 @@ export function drawOven(ctx: CanvasRenderingContext2D, ox: number, G: Geo) {
     ctx.fillStyle = '#9ea8ae'; ctx.fillRect(ox - hw * 0.92, inside, 1.84 * hw, 0.055 * U);
     ctx.fillStyle = '#f8f9fa'; ctx.fillRect(ox - hw * 0.88, inside, 1.76 * hw, 0.016 * U);
   }
+}
+
+/** The oven's emitters at `glow` 0..1: a heat field and strips coloured by temperature. */
+export function drawOvenGlow(ctx: CanvasRenderingContext2D, ox: number, G: Geo, glow: number, colours: string[], sprite: HTMLCanvasElement) {
+  const { U, level, hw } = G;
+  ctx.save(); ctx.globalAlpha = glow;
+  for (const y of [level - 0.72 * U, level + 0.72 * U]) ctx.drawImage(sprite, ox - hw * 1.3, y - 0.7 * U, hw * 2.6, U * 1.4);
+  ctx.restore();
+  ctx.strokeStyle = colours[Math.round(glow * 64)]; ctx.lineWidth = 0.065 * U;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const ex = ox - hw + ((i + 0.5) * 2 * hw) / 6;
+    for (const y of [level - 0.72 * U, level + 0.72 * U]) { ctx.moveTo(ex - 0.14 * U, y); ctx.lineTo(ex + 0.14 * U, y); }
+  }
+  ctx.stroke();
 }
 
 /** Press frame: two guide columns on feet and a head beam. */
@@ -242,7 +287,7 @@ export function drawCameraSide(ctx: CanvasRenderingContext2D, x: number, y: numb
 
 export function scanFill(ctx: CanvasRenderingContext2D, y0: number, y1: number) {
   const g = ctx.createLinearGradient(0, y0, 0, y1);
-  g.addColorStop(0, 'rgba(0,150,130,0.02)'); g.addColorStop(1, 'rgba(0,150,130,0.22)');
+  g.addColorStop(0, `rgba(${RGB.meas},0.02)`); g.addColorStop(1, `rgba(${RGB.meas},0.22)`);
   return g;
 }
 
@@ -397,7 +442,7 @@ export function pill(ctx: CanvasRenderingContext2D, kind: Kind, text: string, x:
   ctx.globalAlpha *= alpha;
   const r = new Path2D(); r.roundRect(x0, y0, w, h, h / 2);
   ctx.fillStyle = '#ffffff'; ctx.fill(r);
-  ctx.fillStyle = kind === 'act' ? `rgba(70,100,170,${0.1 + 0.2 * lit})` : `rgba(0,150,130,${0.1 + 0.2 * lit})`; ctx.fill(r);
+  ctx.fillStyle = `rgba(${RGB[kind]},${0.1 + 0.2 * lit})`; ctx.fill(r);
   ctx.strokeStyle = colour; ctx.lineWidth = Math.max(1, size * (0.08 + 0.06 * lit)); ctx.stroke(r);
   icon(ctx, kind, x0 + padL + ir, y, ir);
   ctx.fillStyle = kind === 'act' ? ACT_TEXT : MEAS_TEXT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';

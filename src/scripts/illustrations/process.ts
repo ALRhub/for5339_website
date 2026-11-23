@@ -10,8 +10,8 @@ import { clamp, easeInOut, lerp, mix, register, type Palette } from './engine';
 import { drawLaminate, type Pt } from './laminate';
 import { HEAT, steel } from './materials';
 import {
-  DENSE, drawCameraDown, drawCameraSide, drawCarriage, drawColumns, drawDie, drawGrippers, drawOven, drawPunch, drawRail,
-  drawScan, drawTable, ELEMENTS, formed, geometry, glowSprite, heatColours, icon, layer, legend, lowered, MARK,
+  contactTimes, coolingFill, DENSE, drawCameraDown, drawCameraSide, drawCarriage, drawColumns, drawDie, drawGrippers, drawOven,
+  drawOvenGlow, drawPunch, drawRail, drawScan, drawTable, ELEMENTS, formed, geometry, glowSprite, heatColours, icon, layer, legend, lowered, MARK,
   nominalOutline, pill, pillWidth, punchSprite, scanFill, shadowSprite, sizes, sledgeRise, text, warped, ACT, type Geo,
   type Kind,
 } from './demonstrator';
@@ -35,8 +35,7 @@ const COOL = 0.5;
 
 type S = {
   G: Geo; hardware: HTMLCanvasElement; punch: HTMLCanvasElement; glow: HTMLCanvasElement; shadow: HTMLCanvasElement;
-  steel: CanvasGradient; scan: CanvasGradient; heatColours: string[];
-  touchTop: Float32Array; touchBottom: Float32Array;
+  steel: CanvasGradient; scan: CanvasGradient; heatColours: string[]; touch: ReturnType<typeof contactTimes>;
   pressEye: { x: number; y: number }; inspectEye: { x: number; y: number };
   labelY: number; rise: number;
 };
@@ -99,20 +98,10 @@ export const processLine = {
     drawTable(ctx, X(3), Math.max(...part.map((q) => q.y)) + thick / 2, G, 0.78 * hw);
     const inspectEye = drawCameraDown(ctx, X(3), level - 2.1 * U, U);
 
-    const touchTop = new Float32Array(DENSE + 1).fill(2), touchBottom = new Float32Array(DENSE + 1).fill(2);
-    for (let k = 0; k <= 60; k++) {
-      const u = k / 60;
-      formed(G, 0, easeInOut(u) * full).slice(DENSE).forEach((q, i) => {
-        const onTop = q.tag === 1 || q.tag === 2;
-        const onBottom = q.tag === 3 || ((q.tag === 4 || q.tag === 1) && u >= 0.985);
-        if (onTop && touchTop[i] > 1) touchTop[i] = u;
-        if (onBottom && touchBottom[i] > 1) touchBottom[i] = u;
-      });
-    }
     const s = sizes(U);
     return {
       G, hardware, punch: punchSprite(G), glow: glowSprite(hw, U), shadow, steel: steel(ctx, level - 0.3 * U, rail - level + 0.3 * U),
-      scan: scanFill(ctx, level - 1.6 * U, level + full), heatColours: heatColours(), touchTop, touchBottom, pressEye, inspectEye,
+      scan: scanFill(ctx, level - 1.6 * U, level + full), heatColours: heatColours(), touch: contactTimes(G), pressEye, inspectEye,
       labelY: rail + 0.3 * U + s.label * 0.85, rise: sledgeRise(G),
     };
   },
@@ -128,17 +117,7 @@ export const processLine = {
     ctx.drawImage(s.hardware, 0, 0, w, h);
 
     // oven emitters glow while the blank heats
-    const glow = ph.heat * clamp(1 - Math.max(0, Math.abs(ph.pos - 1) - 0.02) / 0.3);
-    ctx.globalAlpha = glow;
-    for (const y of [level - 0.72 * U, level + 0.72 * U]) ctx.drawImage(s.glow, X(1) - hw * 1.3, y - 0.7 * U, hw * 2.6, U * 1.4);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = s.heatColours[Math.round(glow * 64)]; ctx.lineWidth = 0.065 * U;
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const ex = X(1) - hw + ((i + 0.5) * 2 * hw) / 6;
-      for (const y of [level - 0.72 * U, level + 0.72 * U]) { ctx.moveTo(ex - 0.14 * U, y); ctx.lineTo(ex + 0.14 * U, y); }
-    }
-    ctx.stroke();
+    drawOvenGlow(ctx, X(1), G, ph.heat * clamp(1 - Math.max(0, Math.abs(ph.pos - 1) - 0.02) / 0.3), s.heatColours, s.glow);
 
     const raised = level - 1.75 * U, touch = level - G.g.clear;
     const nose = ph.open > 0 ? lerp(touch + full, raised, ph.open) : lerp(raised, touch, ph.approach) + full * ph.formed;
@@ -160,13 +139,7 @@ export const processLine = {
     ctx.globalAlpha = ph.alpha * ph.heat * 0.6;
     ctx.drawImage(s.glow, x - hw * 1.3, level - lift + (full * ph.formed) / 2 - U * 0.35, hw * 2.6, U * 0.7);
     ctx.globalAlpha = ph.alpha;
-    const cooling = (tt: Float32Array, i: number) => (tt[i] <= 1 ? clamp((ph.pressed - tt[i] * K.press) / COOL) : 0);
-    const fill = (f: number, ply: number) => {
-      const i = Math.min(DENSE, Math.round(Math.abs(f - DENSE)));
-      const d = ply / 3;
-      const cool = Math.max(cooling(s.touchTop, i) * lerp(1, 0.35, d), cooling(s.touchBottom, i) * lerp(0.35, 1, d));
-      return s.heatColours[Math.round(clamp(ph.heat * (1 - 0.6 * cool)) * 64)];
-    };
+    const fill = coolingFill(s.heatColours, s.touch, ph.heat, ph.pressed, K.press, COOL);
     if (ph.warp > 0) nominalOutline(ctx, nominal, thick, U, ph.warp);
     drawLaminate(ctx, M, DENSE, { thick, scale: U / 55, elements: ELEMENTS, mark: MARK, fill });
     drawGrippers(ctx, grip, U, mix(p.ink2, ACT, ph.act));
