@@ -10,6 +10,6 @@ export default defineConfig({
   compressHTML: true,
   build: { format: 'directory' },
   // /booklet is printed as a QR code on the booklet: never change the path, only its target.
-  redirects: { '/booklet': '/downloads/booklet-placeholder.pdf' },
+  redirects: { '/booklet': '/downloads/FOR5339_booklet.pdf' },
   integrations: [sitemap()],
 });
