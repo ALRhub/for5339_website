@@ -266,8 +266,9 @@
   type: conference
   subprojects: [M2]
   status: accepted
+  url: https://openreview.net/forum?id=GJdAM7ZHwu
 
-# --- 2025 --------------------------------------------------------------------
+# --- 2025--------------------------------------------------------------------
 
 - id: wuerth2025robin
   title: Diffusion-Based Hierarchical Graph Neural Networks for Simulating Nonlinear Solid Mechanics
